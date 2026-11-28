@@ -29,6 +29,7 @@ The report answers, per group and per chronological split (development 2024-03 t
 | How does the modelled knock-out strangle compare? | same tables, `ko*` columns (MODEL A10) |
 | How much does the exit time matter? | `exit_time_sensitivity.csv` |
 | How strong is the post-earnings volatility crush? | figure 5 (MODEL A9) |
+| **Part 2 (post-hoc):** does *selling* the straddle work, naked or with protective wings? | `short_summary.csv`, `short_breakeven_spreads.csv`, figure 7 (A13, A14) |
 
 ## What is observed and what is assumed
 

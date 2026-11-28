@@ -40,6 +40,8 @@ the first part-2 run and are not tuned afterwards.
 | A13 | ASSUMPTION | **Short straddle**: sell the same call and put as in part 1 at entry (price x (1 - h)), buy them back at exit (price x (1 + h)). Return = P&L / premium received. | The simplest way to sell the implied move. | Loss is unlimited; margin, early assignment and borrowing limits are ignored, so the return on actual capital would be smaller and the tail risk is understated. | Exit 10:00 and 15:45; spread grid and break-even spread |
 | A14 | ASSUMPTION | **Iron butterfly**: the short straddle plus a long call and a long put of the same expiry, at the first listed strikes at least one implied move (straddle price) away. Return = P&L / maximum loss (widest wing x 100 minus the net credit). | Caps the loss that makes the naked short straddle unbearable. | Four legs pay four spreads; wings are often illiquid, so fewer events. Exit commissions are not included in the maximum loss. | Wing distance is a parameter; same exits and spread grid as A13 |
 
+## What is deliberately *not* assumed
+
 
 * No Claude, no forecasting, no parameter tuning on the test period. The chronological split
   (development until 2025-06-30, test from 2025-07-01) exists so that later variations can be judged honestly.

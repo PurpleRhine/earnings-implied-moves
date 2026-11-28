@@ -46,6 +46,14 @@ Trading sessions come from the stock's own daily bars, so holidays need no calen
 * Each event is one equal-sized bet. Means, medians, win rates and the share of events with
   realized move > implied move are reported per group and per chronological split.
 
+## Part 2 (post-hoc): selling the straddle
+
+Because the options overpriced the typical move, part 2 sells instead of buys: a naked short straddle [A13] and an
+iron butterfly with protective wings one implied move away [A14], both from observed trades, both with the same
+cost assumption, at two exits (10:00 and 15:45 on the first session after the release). The cumulative return
+in date order (figure 7) shows the tail risk that an average hides: many small gains, few large losses.
+This part was designed after seeing all part-1 results, so it is a hypothesis to be checked on future quarters.
+
 ## Statistics
 
 * 95 % confidence intervals by bootstrapping events (5,000 resamples, fixed seed). This treats events as independent;
