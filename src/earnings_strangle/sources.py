@@ -29,14 +29,16 @@ SEC_USER_AGENT="Your Name your.email@example.com" in a local .env file (see .env
 
 
 def load_env_file(path: Path) -> None:
-    """Read KEY=VALUE lines from a local .env file into os.environ; existing variables win."""
+    """Read KEY=VALUE lines from a local .env file into os.environ; non-empty existing variables win."""
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+            key = key.strip().removeprefix("export ").strip()
+            if not os.environ.get(key):                       # an empty shell variable must not hide the file
+                os.environ[key] = value.strip().strip('"').strip("'")
 
 
 def _cache_path(cache_dir: Path, url: str, params: dict | None) -> Path:
