@@ -13,7 +13,8 @@
 ## Checked limits of the Alpaca data (run on the author's server)
 
 * OPRA feed: HTTP 403 on a free account; the indicative feed works.
-* Expired contracts are listed from 2024 onwards; minute bars of expired options are available from about August 2024.
+* Expired contracts are listed from February 2024 onwards. A first spot check found no minute bars for one early
+  contract before August 2024, but the full run evaluated events from April 2024, so coverage varies by contract.
 * Historical option quotes: not available (404). Option snapshots carry no implied volatility.
 
 Hence: prices are last trades (A5), spreads are assumptions (A6) and implied volatility is computed (A9).
