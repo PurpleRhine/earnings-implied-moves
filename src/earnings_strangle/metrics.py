@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .products import OptionCosts, straddle_return
+from .products import OptionCosts, iron_butterfly_return, safe_mean, short_straddle_return, straddle_return
 
 
 def bootstrap_mean(values: np.ndarray, samples: int, seed: int, confidence: float) -> tuple[float, float, float]:
@@ -112,3 +112,71 @@ def assign_split(dates: pd.Series, splits: dict) -> pd.Series:
             mask &= pd.to_datetime(dates) <= pd.Timestamp(end)
         labels[mask] = name
     return labels
+
+
+# --------------------------------------------------------------------- PART 2, POST-HOC: short volatility
+
+def short_strategy_columns(config: dict) -> dict[str, str]:
+    """Strategy label -> per-event return column, at the base half-spread [A6]."""
+    columns = {}
+    for clock in config["short_volatility"]["exits"]:
+        suffix = clock.replace(":", "")
+        columns[f"short straddle, exit {clock} [A13]"] = f"short_straddle_net_exit_{suffix}"
+        columns[f"iron butterfly, exit {clock} [A14]"] = f"iron_fly_net_exit_{suffix}"
+    return columns
+
+
+def summarize_returns(results: pd.DataFrame, columns: dict[str, str], config: dict, by: list[str]) -> pd.DataFrame:
+    """Long table: one row per strategy (and group), with mean, bootstrap interval, median, win rate and tails."""
+    m = config["metrics"]
+    rows = []
+    for keys, part in results.groupby(by) if by else [((), results)]:
+        keys = keys if isinstance(keys, tuple) else (keys,)
+        for label, column in columns.items():
+            values = part[column].to_numpy(dtype=float) if column in part else np.array([])
+            values = values[np.isfinite(values)]
+            mean, low, high = bootstrap_mean(values, m["bootstrap_samples"], m["bootstrap_seed"], m["confidence"])
+            rows.append({**dict(zip(by, keys)), "strategy": label, "events": len(values), "mean": mean,
+                         "ci_low": low, "ci_high": high,
+                         "median": float(np.median(values)) if len(values) else np.nan,
+                         "win_rate": float((values > 0).mean()) if len(values) else np.nan,
+                         "worst": float(values.min()) if len(values) else np.nan,
+                         "q05": float(np.quantile(values, 0.05)) if len(values) else np.nan,
+                         "sum": float(values.sum())})
+    return pd.DataFrame(rows)
+
+
+def _costs(config: dict, h: float) -> OptionCosts:
+    c = config["costs"]
+    return OptionCosts(h, c["option_min_half_spread_usd"], c["option_commission_usd"], c["contract_multiplier"])
+
+
+def mean_short_straddle_return(results: pd.DataFrame, half_spread_pct: float, config: dict) -> float:
+    costs = _costs(config, half_spread_pct)
+    return safe_mean([short_straddle_return(r.call_entry, r.put_entry, r.call_exit, r.put_exit, costs)
+                      for r in results.itertuples()])
+
+
+def mean_iron_fly_return(results: pd.DataFrame, half_spread_pct: float, config: dict) -> float:
+    costs = _costs(config, half_spread_pct)
+    part = results[results["iron_fly_status"] == "ok"]
+    return safe_mean([iron_butterfly_return(
+        {"call": r.call_entry, "put": r.put_entry, "wing_call": r.wing_call_entry, "wing_put": r.wing_put_entry},
+        {"call": r.call_exit, "put": r.put_exit, "wing_call": r.wing_call_exit, "wing_put": r.wing_put_exit},
+        r.strike, r.wing_call_strike, r.wing_put_strike, costs) for r in part.itertuples()])
+
+
+def short_breakeven_table(results: pd.DataFrame, config: dict, by: list[str]) -> pd.DataFrame:
+    """Largest half-spread at which the short strategies (base exit) still break even on average."""
+    rows = []
+    for keys, part in results.groupby(by) if by else [((), results)]:
+        keys = keys if isinstance(keys, tuple) else (keys,)
+        rows.append({**dict(zip(by, keys)), "events": len(part),
+                     "iron_fly_events": int((part["iron_fly_status"] == "ok").sum()),
+                     "short_straddle_mean_h0": mean_short_straddle_return(part, 0.0, config),
+                     "short_straddle_breakeven_half_spread_pct": breakeven_half_spread(
+                         lambda h, part=part: mean_short_straddle_return(part, h, config)),
+                     "iron_fly_mean_h0": mean_iron_fly_return(part, 0.0, config),
+                     "iron_fly_breakeven_half_spread_pct": breakeven_half_spread(
+                         lambda h, part=part: mean_iron_fly_return(part, h, config))})
+    return pd.DataFrame(rows)

@@ -78,6 +78,39 @@ def straddle_return(call_entry: float, put_entry: float, call_exit: float, put_e
     return received / paid - 1.0
 
 
+def short_straddle_return(call_entry: float, put_entry: float, call_exit: float, put_exit: float,
+                          costs: OptionCosts) -> float:
+    """[A13] Sell the straddle at entry, buy it back at exit; P&L relative to the premium received."""
+    received = costs.sell(call_entry) + costs.sell(put_entry)
+    paid = costs.buy(call_exit) + costs.buy(put_exit)
+    return (received - paid) / received if received > 0 else float("nan")
+
+
+def select_wings(contracts: pd.DataFrame, expiration, strike: float,
+                 width: float) -> tuple[pd.Series, pd.Series] | None:
+    """[A14] Protective call at the first strike >= strike + width and put at the first strike <= strike - width."""
+    same = contracts[contracts["expiration"] == expiration]
+    calls = same[(same["type"] == "call") & (same["strike"] >= strike + width)]
+    puts = same[(same["type"] == "put") & (same["strike"] <= strike - width)]
+    if calls.empty or puts.empty or width <= 0:
+        return None
+    return calls.loc[calls["strike"].idxmin()], puts.loc[puts["strike"].idxmax()]
+
+
+def iron_butterfly_return(entry: dict, exit_: dict, strike: float, wing_call_strike: float, wing_put_strike: float,
+                          costs: OptionCosts) -> float:
+    """[A14] Short call + put at ``strike``, long wings; P&L relative to the maximum loss.
+
+    ``entry``/``exit_`` hold prices for the keys call, put, wing_call, wing_put.
+    """
+    credit = (costs.sell(entry["call"]) + costs.sell(entry["put"])
+              - costs.buy(entry["wing_call"]) - costs.buy(entry["wing_put"]))
+    debit = (costs.buy(exit_["call"]) + costs.buy(exit_["put"])
+             - costs.sell(exit_["wing_call"]) - costs.sell(exit_["wing_put"]))
+    max_loss = max(wing_call_strike - strike, strike - wing_put_strike) * costs.multiplier - credit
+    return (credit - debit) / max_loss if max_loss > 0 else float("nan")
+
+
 @dataclass(frozen=True)
 class KnockoutResult:
     long_knocked_out: bool

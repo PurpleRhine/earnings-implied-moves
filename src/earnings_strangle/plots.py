@@ -168,3 +168,46 @@ def plot_example_event(event: pd.Series, path: pd.DataFrame, leverage: int, tz: 
     fig.tight_layout()
     _footer(fig, SOURCE)
     return fig
+
+
+def _short_color(label: str) -> str:
+    base = STRADDLE_COLOR if label.startswith("short straddle") else KO_COLOR
+    light = "10:00" in label
+    return base if not light else {STRADDLE_COLOR: "#8fbcf0", KO_COLOR: "#f9b88a"}[base]
+
+
+def plot_short_strategies(results: pd.DataFrame, columns: dict[str, str], by_split: pd.DataFrame,
+                          period: str) -> plt.Figure:
+    """7. PART 2, POST-HOC: cumulative per-event return and mean by split for the short strategies [A13, A14]."""
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.4, 1]})
+    ordered = results.sort_values("accepted_utc")
+    for label, column in columns.items():
+        part = ordered[np.isfinite(ordered[column].astype(float))]
+        axes[0].plot(pd.to_datetime(part["entry_session"]), part[column].cumsum() * 100, color=_short_color(label),
+                     linewidth=1.6, label=f"{label} (n={len(part)})")
+    axes[0].axhline(0, color=INK, linewidth=0.8)
+    axes[0].set_ylabel("Cumulative sum of per-event returns, %")
+    axes[0].set_title("One equal-sized trade per event, in date order")
+    axes[0].legend(loc="lower left", fontsize=7.5)
+
+    splits = list(dict.fromkeys(by_split["split"]))
+    labels = list(columns)
+    width = 0.8 / len(labels)
+    for i, label in enumerate(labels):
+        rows = by_split[by_split["strategy"] == label].set_index("split").reindex(splits)
+        x = np.arange(len(splits)) + (i - (len(labels) - 1) / 2) * width
+        axes[1].bar(x, rows["mean"] * 100, width * 0.9, color=_short_color(label))
+        axes[1].errorbar(x, rows["mean"] * 100, yerr=[(rows["mean"] - rows["ci_low"]) * 100,
+                                                      (rows["ci_high"] - rows["mean"]) * 100],
+                         fmt="none", ecolor=INK, elinewidth=0.9, capsize=2.5)
+    axes[1].axhline(0, color=INK, linewidth=0.8)
+    axes[1].set_xticks(np.arange(len(splits)), splits)
+    axes[1].set_ylabel("Mean net return per event, %")
+    axes[1].set_title("Mean with 95 % bootstrap interval")
+    axes[1].grid(axis="x", visible=False)
+    fig.suptitle("Part 2 (post-hoc): selling the earnings straddle", x=0.0, ha="left", fontsize=12,
+                 fontweight="bold")
+    fig.tight_layout()
+    _footer(fig, f"{SOURCE} Short straddle: return on premium [A13]. Iron butterfly: return on maximum loss [A14]. "
+                 f"Base half-spread [A6]. Defined after seeing part 1. {period}.")
+    return fig

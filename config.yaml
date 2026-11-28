@@ -60,6 +60,16 @@ knockout:                          # [A10] model of a knock-out (turbo) strangle
   premium_pct: 0.0                 # issuer premium (Aufgeld) on top of intrinsic value at entry
   barrier_observation: all_prints  # all_prints (incl. pre/after market) | regular_hours
 
+short_volatility:                  # PART 2, POST-HOC: defined after seeing part 1 (options overpriced the move)
+  # [A13] short straddle: sell the same ATM straddle at entry, buy it back at exit. Return = P&L / premium
+  #       received. Loss is unlimited; margin requirements and early assignment are ignored.
+  # [A14] iron butterfly: short straddle plus long protective wings of the same expiry, wing distance =
+  #       wing_multiple x implied move (call: first listed strike at or above, put: first at or below).
+  #       Return = P&L / maximum loss (widest wing minus net credit) = return on capital at risk.
+  exits: ["10:00", "15:45"]        # first-morning exit as in part 1, and holding through the volatility crush
+  wing_multiple: 1.0
+  # Costs: the same half-spread assumption [A6] and grid as the long straddle, applied to every leg.
+
 black_scholes:                     # [A9] model used only to derive implied volatilities for description
   dividend_yield: 0.0
   day_count: 365

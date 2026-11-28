@@ -87,3 +87,34 @@ def test_knockout_strangle_spread_formula():
 def test_knockout_rejects_leverage_one():
     with pytest.raises(ValueError):
         knockout_strangle(bars("2025-01-29 21:00", [100.0]), 100.0, 100.0, leverage=1, half_spread_pct=0.0)
+
+
+# ---------------------------------------------------------------- part 2: short volatility [A13, A14]
+
+from earnings_strangle.products import iron_butterfly_return, select_wings, short_straddle_return  # noqa: E402
+
+FREE = OptionCosts(0.0, 0.0, 0.0, 100)
+
+
+def test_short_straddle_is_mirror_of_long_without_costs():
+    assert short_straddle_return(3.0, 3.0, 1.0, 0.5, FREE) == pytest.approx((6.0 - 1.5) / 6.0)
+    assert short_straddle_return(3.0, 3.0, 10.2, 0.1, FREE) == pytest.approx(-straddle_return(3.0, 3.0, 10.2, 0.1,
+                                                                                              FREE))
+
+
+def test_short_straddle_pays_costs_on_both_sides():
+    assert short_straddle_return(3.0, 3.0, 1.0, 0.5, OptionCosts(2.5, 0.01, 0.65, 100)) < 0.75
+
+
+def test_select_wings_first_strike_beyond_the_width():
+    call, put = select_wings(_chain(), dt.date(2025, 1, 31), 100.0, 4.0)
+    assert (call["strike"], put["strike"]) == (105.0, 95.0)
+    assert select_wings(_chain(), dt.date(2025, 1, 31), 100.0, 6.0) is None      # no strike >= 106 listed
+
+
+def test_iron_butterfly_return_on_maximum_loss():
+    entry = {"call": 3.0, "put": 3.0, "wing_call": 1.0, "wing_put": 1.0}     # credit 4 per share
+    calm = {"call": 1.0, "put": 0.5, "wing_call": 0.1, "wing_put": 0.1}       # debit 1.3
+    assert iron_butterfly_return(entry, calm, 100.0, 106.0, 94.0, FREE) == pytest.approx((400 - 130) / (600 - 400))
+    crash = {"call": 0.0, "put": 15.0, "wing_call": 0.0, "wing_put": 9.0}     # put spread at full width
+    assert iron_butterfly_return(entry, crash, 100.0, 106.0, 94.0, FREE) == pytest.approx(-1.0)

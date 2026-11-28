@@ -17,12 +17,15 @@ from . import sources
 from .black_scholes import implied_vol, straddle_expected_move
 from .products import (
     OptionCosts,
+    iron_butterfly_return,
     knockout_strangle,
     local_time,
     price_at,
     realized_move,
     regular_hours,
     select_straddle,
+    select_wings,
+    short_straddle_return,
     straddle_return,
 )
 
@@ -86,6 +89,9 @@ def evaluate_event(event: dict, stock: pd.DataFrame, contracts: pd.DataFrame, op
         row[f"straddle_net_h{h:g}"] = straddle_return(prices["call_entry"], prices["put_entry"],
                                                       prices["call_exit"], prices["put_exit"], costs)
 
+    row.update(_short_volatility(prices, call, contracts, option_bars, implied * spot_entry, entry_ts, exit_ts,
+                                 lookback, config))
+
     ko = config["knockout"]                                                            # MODEL [A10]
     path = stock[(stock.index >= entry_ts) & (stock.index < exit_ts)]
     if ko["barrier_observation"] == "regular_hours":
@@ -99,6 +105,43 @@ def evaluate_event(event: dict, stock: pd.DataFrame, contracts: pd.DataFrame, op
             row[f"ko{leverage}_net_h{h:g}"] = knockout_strangle(path, spot_entry, spot_exit, leverage, h,
                                                                 ko["premium_pct"]).net_return
     return row
+
+
+def _short_volatility(prices: dict, call: pd.Series, contracts: pd.DataFrame, option_bars: dict, move_usd: float,
+                      entry_ts: pd.Timestamp, exit_ts: pd.Timestamp, lookback: int, config: dict) -> dict:
+    """PART 2, POST-HOC: short straddle [A13] and iron butterfly [A14] from observed trades."""
+    c = config["costs"]
+    strike = float(call["strike"])
+    out = {}
+    for h in c["option_half_spread_grid"]:
+        costs = OptionCosts(h, c["option_min_half_spread_usd"], c["option_commission_usd"], c["contract_multiplier"])
+        out[f"short_straddle_net_h{h:g}"] = short_straddle_return(prices["call_entry"], prices["put_entry"],
+                                                                  prices["call_exit"], prices["put_exit"], costs)
+    out.update({"wing_call_strike": np.nan, "wing_put_strike": np.nan, "wing_call_symbol": None,
+                "wing_put_symbol": None, "wing_call_entry": np.nan, "wing_put_entry": np.nan,
+                "wing_call_exit": np.nan, "wing_put_exit": np.nan, "iron_fly_status": "no wing contracts listed"})
+    wings = select_wings(contracts, call["expiration"], strike,
+                         config["short_volatility"]["wing_multiple"] * move_usd)
+    if wings is None:
+        return out
+    for leg, contract in zip(("wing_call", "wing_put"), wings):
+        bars = option_bars.get(contract["symbol"], pd.DataFrame())
+        out[f"{leg}_strike"], out[f"{leg}_symbol"] = float(contract["strike"]), contract["symbol"]
+        out[f"{leg}_entry"], _ = price_at(bars, entry_ts, lookback)                     # [A5]
+        out[f"{leg}_exit"], _ = price_at(bars, exit_ts, lookback)
+    if not all(np.isfinite(out[f"{leg}_{w}"]) for leg in ("wing_call", "wing_put") for w in ("entry", "exit")):
+        out["iron_fly_status"] = "no wing trade near entry or exit [A5]"
+        return out
+    out["iron_fly_status"] = "ok"
+    for h in c["option_half_spread_grid"]:
+        costs = OptionCosts(h, c["option_min_half_spread_usd"], c["option_commission_usd"], c["contract_multiplier"])
+        out[f"iron_fly_net_h{h:g}"] = iron_butterfly_return(
+            {"call": prices["call_entry"], "put": prices["put_entry"],
+             "wing_call": out["wing_call_entry"], "wing_put": out["wing_put_entry"]},
+            {"call": prices["call_exit"], "put": prices["put_exit"],
+             "wing_call": out["wing_call_exit"], "wing_put": out["wing_put_exit"]},
+            strike, out["wing_call_strike"], out["wing_put_strike"], costs)
+    return out
 
 
 def fetch_event_data(event: dict, ticker: str, clients, config: dict) -> tuple[pd.DataFrame, pd.DataFrame,
@@ -117,9 +160,15 @@ def fetch_event_data(event: dict, ticker: str, clients, config: dict) -> tuple[p
     chosen = select_straddle(contracts, spot, exit_session) if np.isfinite(spot) else None
     bars = {}
     if chosen is not None:
-        bars = sources.option_bars(market, config, [chosen[0]["symbol"], chosen[1]["symbol"]],
-                                   local_time(event["entry_session"], "09:30", tz),
-                                   local_time(exit_session, "16:00", tz))
+        window = (local_time(event["entry_session"], "09:30", tz), local_time(exit_session, "16:00", tz))
+        bars = sources.option_bars(market, config, [chosen[0]["symbol"], chosen[1]["symbol"]], *window)
+        lookback = config["trade"]["price_lookback_minutes"]
+        straddle = sum(price_at(bars.get(leg["symbol"], pd.DataFrame()), entry_ts, lookback)[0] for leg in chosen)
+        if np.isfinite(straddle):                                       # [A14] wings depend on the implied move
+            wings = select_wings(contracts, chosen[0]["expiration"], float(chosen[0]["strike"]),
+                                 config["short_volatility"]["wing_multiple"] * straddle)
+            if wings is not None:
+                bars.update(sources.option_bars(market, config, [w["symbol"] for w in wings], *window))
     return stock, contracts, bars
 
 
@@ -141,9 +190,15 @@ def run_backtest(events: pd.DataFrame, config: dict, root: Path, refresh: bool =
                 variant = {**config, "trade": {**config["trade"], "exit_time": clock}}
                 try:
                     alt = evaluate_event(event, stock, contracts, bars, rate, variant)
-                    row[f"straddle_net_exit_{clock.replace(':', '')}"] = alt[f"straddle_net_h{base_h:g}"]
+                    alt = {**alt, "short_straddle": alt[f"short_straddle_net_h{base_h:g}"],
+                           "iron_fly": alt.get(f"iron_fly_net_h{base_h:g}", float("nan"))}
                 except ValueError:
-                    row[f"straddle_net_exit_{clock.replace(':', '')}"] = float("nan")
+                    alt = {f"straddle_net_h{base_h:g}": float("nan"), "short_straddle": float("nan"),
+                           "iron_fly": float("nan")}
+                suffix = clock.replace(":", "")
+                row[f"straddle_net_exit_{suffix}"] = alt[f"straddle_net_h{base_h:g}"]
+                row[f"short_straddle_net_exit_{suffix}"] = alt["short_straddle"]
+                row[f"iron_fly_net_exit_{suffix}"] = alt["iron_fly"]
             rows.append(row)
         except (ValueError, sources.DataUnavailableError) as error:
             rows.append({**event, "status": f"excluded: {error}"})

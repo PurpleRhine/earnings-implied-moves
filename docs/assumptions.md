@@ -28,7 +28,18 @@ knock-out strangle (A10) and all implied volatilities (A9) are model output.
 | A11 | ASSUMPTION (convention) | **Implied move = ATM straddle price / stock price**. | Market convention; under Black-Scholes it equals the expected absolute move sqrt(2/pi) sigma sqrt(T) almost exactly (tested). | Includes the small remaining time value until expiry, so it slightly overstates the move priced for the event alone. | No |
 | A12 | ASSUMPTION (selection) | **Universe chosen with hindsight**: Tesla, biotech names "known to move on earnings", large-cap pharma as contrast. | A practical, explainable universe. | Selection bias towards big movers. Results are about these stocks, not about "earnings in general". | Groups are reported separately |
 
-## What is deliberately *not* assumed
+## Part 2 (post-hoc): selling the straddle
+
+Part 1 showed that the options priced a larger move than the stocks delivered in about two thirds of the events.
+Part 2 tests the obvious reverse trade. **It was defined after seeing part 1, including its test period**, so its
+results are a hypothesis for future quarters, not an out-of-sample confirmation. The rules below were fixed before
+the first part-2 run and are not tuned afterwards.
+
+| ID | Kind | Assumption | Why | Likely effect | Varied? |
+|---|---|---|---|---|---|
+| A13 | ASSUMPTION | **Short straddle**: sell the same call and put as in part 1 at entry (price x (1 - h)), buy them back at exit (price x (1 + h)). Return = P&L / premium received. | The simplest way to sell the implied move. | Loss is unlimited; margin, early assignment and borrowing limits are ignored, so the return on actual capital would be smaller and the tail risk is understated. | Exit 10:00 and 15:45; spread grid and break-even spread |
+| A14 | ASSUMPTION | **Iron butterfly**: the short straddle plus a long call and a long put of the same expiry, at the first listed strikes at least one implied move (straddle price) away. Return = P&L / maximum loss (widest wing x 100 minus the net credit). | Caps the loss that makes the naked short straddle unbearable. | Four legs pay four spreads; wings are often illiquid, so fewer events. Exit commissions are not included in the maximum loss. | Wing distance is a parameter; same exits and spread grid as A13 |
+
 
 * No Claude, no forecasting, no parameter tuning on the test period. The chronological split
   (development until 2025-06-30, test from 2025-07-01) exists so that later variations can be judged honestly.

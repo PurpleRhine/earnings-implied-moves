@@ -31,15 +31,22 @@ from .events import earnings_releases, event_table  # noqa: E402
 from .metrics import (  # noqa: E402
     assign_split,
     breakeven_table,
+    mean_iron_fly_return,
     mean_ko_return,
+    mean_short_straddle_return,
     mean_straddle_return,
+    short_breakeven_table,
+    short_strategy_columns,
     summarize,
+    summarize_returns,
 )
 from .products import local_time, select_straddle, session_dates  # noqa: E402
 
 # Columns with raw market prices stay local (Alpaca terms); the committed table holds derived values only.
 RAW_PRICE_COLUMNS = ["spot_entry", "spot_exit", "call_entry", "put_entry", "call_exit", "put_exit", "straddle_entry",
-                     "strike", "call_symbol", "put_symbol", "spot_entry_time"]
+                     "strike", "call_symbol", "put_symbol", "spot_entry_time", "wing_call_entry", "wing_put_entry",
+                     "wing_call_exit", "wing_put_exit", "wing_call_strike", "wing_put_strike", "wing_call_symbol",
+                     "wing_put_symbol"]
 
 
 def load_config(path: Path) -> dict:
@@ -148,6 +155,7 @@ def command_report(config: dict, root: Path) -> None:
                               for lev in config["knockout"]["leverages"]}}, index=grid)
     curves.index.name = "half_spread_pct"
     curves.to_csv(tables / "cost_curves.csv", float_format="%.5f")
+    _report_short_volatility(config, results, tables, figures, dpi)
 
     period = f"Events {results['entry_session'].min()} to {results['entry_session'].max()}, n={len(results)}"
     h, ko = config["costs"]["option_half_spread_pct"], config["knockout"]
@@ -168,6 +176,30 @@ def command_report(config: dict, root: Path) -> None:
                 "events_total": int(len(full)), "events_evaluated": int(len(results))}
     (tables / "run_metadata.json").write_text(json.dumps(metadata, indent=2, default=str), encoding="utf-8")
     print(f"report: {len(results)} events; tables in {tables}, figures in {figures}")
+
+
+def _report_short_volatility(config: dict, results: pd.DataFrame, tables: Path, figures: Path, dpi: int) -> None:
+    """PART 2, POST-HOC [A13, A14]: tables short_*.csv and figure 07."""
+    columns = short_strategy_columns(config)
+    summary = pd.concat([summarize_returns(results, columns, config, ["group", "split"]).assign(level="group x split"),
+                         summarize_returns(results, columns, config, ["group"]).assign(split="all", level="group"),
+                         summarize_returns(results, columns, config, ["split"]).assign(group="all", level="split"),
+                         summarize_returns(results, columns, config, []).assign(group="all", split="all",
+                                                                                level="all")],
+                        ignore_index=True)
+    summary.to_csv(tables / "short_summary.csv", index=False, float_format="%.5f")
+    pd.concat([short_breakeven_table(results, config, ["group"]),
+               short_breakeven_table(results, config, []).assign(group="all")], ignore_index=True).to_csv(
+        tables / "short_breakeven_spreads.csv", index=False, float_format="%.4f")
+    results["iron_fly_status"].value_counts().rename("events").to_csv(tables / "short_iron_fly_coverage.csv")
+    grid = config["costs"]["option_half_spread_grid"]
+    pd.DataFrame({"short_straddle_exit_1000": [mean_short_straddle_return(results, h, config) for h in grid],
+                  "iron_fly_exit_1000": [mean_iron_fly_return(results, h, config) for h in grid]},
+                 index=pd.Index(grid, name="half_spread_pct")).to_csv(tables / "short_cost_curves.csv",
+                                                                     float_format="%.5f")
+    period = f"Events {results['entry_session'].min()} to {results['entry_session'].max()}, n={len(results)}"
+    plots.save(plots.plot_short_strategies(results, columns, summary[summary["level"] == "split"], period),
+               figures / "07_short_strategies.png", dpi)
 
 
 def _example_figure(config: dict, root: Path, full: pd.DataFrame, figures: Path, dpi: int) -> None:
