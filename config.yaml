@@ -1,0 +1,71 @@
+# earnings-strangle-study: every parameter and assumption of a run.
+# Items marked [A..] refer to the assumption register in docs/assumptions.md.
+
+universe:                          # US-listed stocks with listed options that file 8-K earnings releases
+  # [A12] chosen with hindsight as "known to move on earnings"; pharma large caps are the low-volatility contrast
+  tesla: [TSLA]
+  biotech: [MRNA, VRTX, REGN, BIIB, GILD, AMGN, ALNY, SRPT, INCY, EXEL, BMRN, NBIX, CRSP, IONS, UTHR, VKTX, BEAM, NTLA]
+  pharma: [LLY, PFE, MRK, ABBV, BMY, JNJ]
+
+period:
+  start: "2024-03-01"              # Alpaca option history starts in February 2024 (checked: no earlier contracts)
+  end: null                        # null = today
+  splits:                          # chronological; nothing is tuned on the test period
+    development: ["2024-03-01", "2025-06-30"]
+    test: ["2025-07-01", null]
+
+data:
+  raw_dir: data/raw                # raw API responses, never committed (Alpaca terms)
+  processed_dir: data/processed
+  alpaca_data_url: https://data.alpaca.markets
+  alpaca_paper_url: https://paper-api.alpaca.markets
+  alpaca_live_url: https://api.alpaca.markets
+  stock_feed: sip                  # historical SIP; falls back to iex if the account has no SIP access
+  sec_tickers_url: https://www.sec.gov/files/company_tickers.json
+  sec_submissions_url: https://data.sec.gov/submissions/CIK{cik:010d}.json
+  fred_rate_url: https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3   # 3-month T-bill, for Black-Scholes
+  request_timeout_s: 60
+  request_pause_s: 0.25            # be polite to EDGAR (max 10 requests per second) and Alpaca
+
+events:
+  # [A1] the earnings release is the last 8-K Item 2.02 filed within this many days before a 10-Q or 10-K
+  max_days_before_periodic_report: 45
+  # [A3] announcement time classes in New York time
+  market_open: "09:30"
+  market_close: "16:00"
+
+trade:
+  timezone: America/New_York
+  entry_time: "15:45"              # [A4] last regular session before the announcement
+  exit_time: "10:00"               # [A4] first regular session after the announcement
+  price_lookback_minutes: 30       # [A5] last trade within this window counts as the price
+  exit_time_sensitivity: ["09:45", "10:00", "10:30", "15:45"]
+
+costs:
+  option_half_spread_pct: 2.5      # [A6] base case, percent of the option price paid on entry and on exit
+  option_half_spread_grid: [0, 1, 2.5, 5, 10, 20]
+  option_min_half_spread_usd: 0.01 # [A6] at least one cent per option on each side
+  option_commission_usd: 0.65      # [A7] per option contract and side
+  contract_multiplier: 100
+
+knockout:                          # [A10] model of a knock-out (turbo) strangle; no real product prices
+  leverages: [20, 50, 100]
+  base_leverage: 100
+  half_spread_pct: 1.0             # base case, percent of the product price per side
+  half_spread_grid: [0, 1, 2.5, 5, 10, 20]
+  premium_pct: 0.0                 # issuer premium (Aufgeld) on top of intrinsic value at entry
+  barrier_observation: all_prints  # all_prints (incl. pre/after market) | regular_hours
+
+black_scholes:                     # [A9] model used only to derive implied volatilities for description
+  dividend_yield: 0.0
+  day_count: 365
+
+metrics:
+  bootstrap_samples: 5000
+  bootstrap_seed: 7
+  confidence: 0.95
+
+output:
+  figures_dir: results/figures
+  tables_dir: results/tables
+  dpi: 200
