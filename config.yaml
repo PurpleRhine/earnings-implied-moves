@@ -40,6 +40,10 @@ trade:
   exit_time: "10:00"               # [A4] first regular session after the announcement
   price_lookback_minutes: 30       # [A5] last trade within this window counts as the price
   exit_time_sensitivity: ["09:45", "10:00", "10:30", "15:45"]
+  # [A8] search window for the straddle expiry after the exit session. Stocks without weekly options only
+  # have monthly expiries, up to about five weeks away; a 14-day window silently dropped them.
+  max_days_to_expiry: 45
+  expiry_buckets: [7, 14]         # report results separately for <=7, 8-14 and >14 days to expiry
 
 costs:
   option_half_spread_pct: 2.5      # [A6] base case, percent of the option price paid on entry and on exit

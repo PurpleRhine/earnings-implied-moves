@@ -40,6 +40,7 @@ def test_evaluate_event_synthetic(config):
     assert row["implied_move"] == pytest.approx(0.06)
     assert row["move_ratio"] == pytest.approx(0.10 / 0.06)
     assert row["strike"] == 100.0
+    assert row["days_to_expiry"] == 1                                # expires Friday 31 Jan
     assert row["straddle_gross_return"] == pytest.approx(10.3 / 6 - 1)
     assert row["straddle_net_h2.5"] < row["straddle_net_h0"] < row["straddle_gross_return"]
     assert 0 < row["iv_call_entry_bs"] < 10                         # MODEL [A9]

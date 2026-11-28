@@ -77,6 +77,7 @@ def evaluate_event(event: dict, stock: pd.DataFrame, contracts: pd.DataFrame, op
            "realized_move": move, "abs_move": abs(move), "implied_move": implied,
            "move_ratio": abs(move) / implied if implied > 0 else float("nan"),
            "strike": float(call["strike"]), "expiration": call["expiration"],
+           "days_to_expiry": (call["expiration"] - event["exit_session"]).days,
            "call_symbol": call["symbol"], "put_symbol": put["symbol"], **prices,
            "straddle_entry": straddle_entry, "straddle_gross_return": gross, "rate": rate, **iv}
     for h in costs_cfg["option_half_spread_grid"]:                                     # [A6] sensitivity
@@ -110,7 +111,7 @@ def fetch_event_data(event: dict, ticker: str, clients, config: dict) -> tuple[p
     stock = sources.stock_bars(market, config, ticker, start, end)
     exit_session = event["exit_session"]
     contracts = sources.option_contracts(trading, config, paper, ticker, str(exit_session),
-                                         str(exit_session + dt.timedelta(days=14)))
+                                         str(exit_session + dt.timedelta(days=config["trade"]["max_days_to_expiry"])))
     entry_ts = local_time(event["entry_session"], config["trade"]["entry_time"], tz)
     spot, _ = price_at(regular_hours(stock, tz), entry_ts, config["trade"]["price_lookback_minutes"])
     chosen = select_straddle(contracts, spot, exit_session) if np.isfinite(spot) else None

@@ -136,6 +136,11 @@ def command_report(config: dict, root: Path) -> None:
     breakeven.to_csv(tables / "breakeven_spreads.csv", index=False, float_format="%.4f")
     exit_cols = [c for c in results.columns if c.startswith("straddle_net_exit_")]
     results[exit_cols].mean().rename("mean_net_return").to_csv(tables / "exit_time_sensitivity.csv")
+    short, medium = config["trade"]["expiry_buckets"]                    # [A8] longer expiries carry time value
+    results["expiry_bucket"] = pd.cut(results["days_to_expiry"], [-1, short, medium, 10_000],
+                                      labels=[f"<={short}d", f"{short + 1}-{medium}d", f">{medium}d"]).astype(str)
+    summarize(results, config, ["expiry_bucket"]).to_csv(tables / "summary_by_expiry.csv", index=False,
+                                                         float_format="%.5f")
 
     grid = sorted(set(config["costs"]["option_half_spread_grid"]) | set(config["knockout"]["half_spread_grid"]))
     curves = pd.DataFrame({"straddle": [mean_straddle_return(results, h, config) for h in grid],
@@ -197,7 +202,7 @@ def command_collect_quotes(config: dict, root: Path) -> None:
         try:
             spot = sources.latest_stock_price(market, config, ticker)
             contracts = sources.option_contracts(trading, config, paper, ticker, str(today),
-                                                 str(today + pd.Timedelta(days=14)))
+                                                 str(today + pd.Timedelta(days=config["trade"]["max_days_to_expiry"])))
             chosen = select_straddle(contracts, spot, today)
             if chosen is None:
                 continue
