@@ -66,7 +66,7 @@ This part was designed after seeing all part-1 results, so it is a hypothesis to
 ## Limitations
 
 * Option history on Alpaca begins in February 2024 and minute bars of expired contracts only from about
-  August 2024, so the sample is roughly two years: about 8 earnings per stock.
+  August 2024. 261 events had a usable announcement time, 164 had option trades near entry and exit.
 * No historical bid/ask (A5, A6). The forward quote collector (`collect-quotes`) records real spreads from now on.
 * The knock-out strangle is a model (A10); real products would do worse.
 * American options are valued as European for the implied volatility only (A9).

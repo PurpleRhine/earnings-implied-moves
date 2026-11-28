@@ -1,15 +1,31 @@
 # Earnings Strangle Study
 
+[![CI](https://github.com/PurpleRhine/earnings-strangle-study/actions/workflows/ci.yml/badge.svg)](https://github.com/PurpleRhine/earnings-strangle-study/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 **Do stocks move more on earnings than their options price in, and could a trader have profited after costs?**
 
-A reproducible historical study of quarterly earnings releases of **Tesla**, **18 biotech** and **6 large-cap pharma**
-stocks since March 2024, built from free data (SEC EDGAR and Alpaca). It compares the realized price move from the
-last close before an earnings release to the next morning with the move implied by the at-the-money option straddle,
-then evaluates two ways to bet on a big move:
+A reproducible historical study of 164 quarterly earnings releases of **Tesla**, **18 biotech** and **6 large-cap
+pharma** stocks (April 2024 to November 2026), built entirely from free data: SEC EDGAR for the exact announcement
+time and Alpaca for 1-minute stock and option trades. It compares the realized move from the last session before
+the release to the next morning with the move implied by the at-the-money straddle, and tests four ways to trade it:
 
-1. **Long option straddle**, priced from **observed option trades**, with transaction costs varied in a sensitivity analysis.
-2. **Knock-out (turbo) strangle**, one long and one short knock-out certificate with leverage 20/50/100.
-   No historical prices exist for such products, so this leg is a **transparent model** [A10].
+| | Strategy | Prices |
+|---|---|---|
+| Part 1 | **Long straddle**: bet on a big move | observed option trades, costs as a sensitivity grid |
+| Part 1 | **Knock-out (turbo) strangle**, leverage 20/50/100: the original idea behind the study | **MODEL** [A10], no product prices exist |
+| Part 2 | **Short straddle** and **iron butterfly**: bet on a small move | observed option trades; designed after part 1 (post-hoc) |
+
+### At a glance
+
+* The options **overestimated the typical move** (median 5.4 % implied vs 3.6 % realized), but rare large surprises
+  made them roughly fair on average.
+* **Neither buying nor selling** the straddle earned money after realistic costs (-4.2 % and -7.3 % per event).
+* The knock-out strangle is **+33 % per event in the model**, with a median of -100 %: the gain is the overnight gap
+  risk that the model leaves unpriced, i.e. the premium a real issuer would charge.
+* Every assumption has an ID (A1 to A14) that appears in code, config and figure footers; unobserved costs are
+  reported as **break-even spreads** rather than hidden inputs.
 
 > Historical study, not investment advice.
 
@@ -148,6 +164,19 @@ cp .env.example .env               # Alpaca paper keys + SEC user agent
 .venv/bin/earnings-strangle all    # events -> backtest -> report
 .venv/bin/pytest                   # unit tests, no credentials needed
 ```
+
+## What this project demonstrates
+
+* **Event-study design with point-in-time data:** announcement times from regulatory filings, timezone and
+  daylight-saving handling, entry strictly before the news, chronological development/test split.
+* **Working with imperfect market data:** no historical quotes, so last trades with explicit liquidity filters, and
+  costs turned into a break-even question; exclusions counted and explained, not silently dropped.
+* **Option pricing in practice:** implied moves, Black-Scholes implied volatility and the post-earnings volatility
+  crush, payoffs of straddles, butterflies and knock-out products.
+* **Statistical honesty:** bootstrap intervals, medians next to means for skewed payoffs, an explicitly post-hoc
+  part 2, and a warning against reading one positive cell out of many as a strategy.
+* **Engineering:** a small tested Python package (45 unit tests on synthetic data, CI with ruff and pytest),
+  cached API access, config-driven parameters, no credentials or licensed raw data in the repository.
 
 ## Limitations
 
