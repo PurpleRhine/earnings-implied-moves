@@ -239,6 +239,11 @@ def main(argv: list[str] | None = None) -> int:
     except sources.DataUnavailableError as error:
         print(f"\nERROR: {error}", file=sys.stderr)
         return 2
+    except PermissionError as error:
+        hint = ("The SEC rejects requests without a real contact in SEC_USER_AGENT (\"Name name@domain.com\")."
+                if "sec.gov" in str(error) else "Check the Alpaca keys and ALPACA_PAPER in .env.")
+        print(f"\nERROR: access denied ({str(error).split(':')[0]}). {hint}", file=sys.stderr)
+        return 3
     return 0
 
 
