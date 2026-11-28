@@ -191,7 +191,11 @@ def _report_short_volatility(config: dict, results: pd.DataFrame, tables: Path, 
     pd.concat([short_breakeven_table(results, config, ["group"]),
                short_breakeven_table(results, config, []).assign(group="all")], ignore_index=True).to_csv(
         tables / "short_breakeven_spreads.csv", index=False, float_format="%.4f")
-    results["iron_fly_status"].value_counts().rename("events").to_csv(tables / "short_iron_fly_coverage.csv")
+    coverage = results["iron_fly_status"].value_counts()
+    if "iron_fly_exit_capped" in results:
+        coverage["ok, exit value capped at wing width [A14]"] = int(
+            results["iron_fly_exit_capped"].astype(str).str.lower().eq("true").sum())
+    coverage.rename("events").to_csv(tables / "short_iron_fly_coverage.csv")
     grid = config["costs"]["option_half_spread_grid"]
     pd.DataFrame({"short_straddle_exit_1000": [mean_short_straddle_return(results, h, config) for h in grid],
                   "iron_fly_exit_1000": [mean_iron_fly_return(results, h, config) for h in grid]},

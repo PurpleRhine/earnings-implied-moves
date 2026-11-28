@@ -133,6 +133,9 @@ def _short_volatility(prices: dict, call: pd.Series, contracts: pd.DataFrame, op
         out["iron_fly_status"] = "no wing trade near entry or exit [A5]"
         return out
     out["iron_fly_status"] = "ok"
+    exit_value = prices["call_exit"] + prices["put_exit"] - out["wing_call_exit"] - out["wing_put_exit"]
+    out["iron_fly_exit_capped"] = bool(exit_value > max(out["wing_call_strike"] - strike,
+                                                         strike - out["wing_put_strike"]))
     for h in c["option_half_spread_grid"]:
         costs = OptionCosts(h, c["option_min_half_spread_usd"], c["option_commission_usd"], c["contract_multiplier"])
         out[f"iron_fly_net_h{h:g}"] = iron_butterfly_return(

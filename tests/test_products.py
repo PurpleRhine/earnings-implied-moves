@@ -118,3 +118,5 @@ def test_iron_butterfly_return_on_maximum_loss():
     assert iron_butterfly_return(entry, calm, 100.0, 106.0, 94.0, FREE) == pytest.approx((400 - 130) / (600 - 400))
     crash = {"call": 0.0, "put": 15.0, "wing_call": 0.0, "wing_put": 9.0}     # put spread at full width
     assert iron_butterfly_return(entry, crash, 100.0, 106.0, 94.0, FREE) == pytest.approx(-1.0)
+    stale = {"call": 0.0, "put": 20.0, "wing_call": 0.0, "wing_put": 2.0}     # 18 > width 6: stale last trades
+    assert iron_butterfly_return(entry, stale, 100.0, 106.0, 94.0, FREE) == pytest.approx(-1.0)

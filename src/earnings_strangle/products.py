@@ -107,7 +107,11 @@ def iron_butterfly_return(entry: dict, exit_: dict, strike: float, wing_call_str
               - costs.buy(entry["wing_call"]) - costs.buy(entry["wing_put"]))
     debit = (costs.buy(exit_["call"]) + costs.buy(exit_["put"])
              - costs.sell(exit_["wing_call"]) - costs.sell(exit_["wing_put"]))
-    max_loss = max(wing_call_strike - strike, strike - wing_put_strike) * costs.multiplier - credit
+    width = max(wing_call_strike - strike, strike - wing_put_strike) * costs.multiplier
+    # A closed butterfly can never cost more than its widest wing; a higher debit comes from last trades of the
+    # four legs at different moments [A5], not from a price anyone could trade at. Capped at the wing width.
+    debit = min(debit, width)
+    max_loss = width - credit
     return (credit - debit) / max_loss if max_loss > 0 else float("nan")
 
 
