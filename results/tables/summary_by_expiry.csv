@@ -1,0 +1,4 @@
+expiry_bucket,events,median_abs_move,median_implied_move,share_move_above_implied,straddle_gross_mean,straddle_net_mean,straddle_net_ci_low,straddle_net_ci_high,straddle_net_median,straddle_win_rate,ko_net_mean,ko_net_ci_low,ko_net_ci_high,ko_win_rate,ko_both_knocked_out
+8-14d,6,0.07054,0.07878,0.16667,0.09648,0.03754,-0.11189,0.17216,0.06629,0.50000,1.65368,-0.19513,3.76160,0.50000,0.33333
+<=7d,144,0.03578,0.05105,0.36111,0.00652,-0.04911,-0.12534,0.02727,-0.19535,0.36111,0.19544,-0.11769,0.53780,0.32639,0.65972
+>14d,14,0.04119,0.09727,0.21429,0.05740,-0.00022,-0.14755,0.16934,-0.01366,0.50000,1.18090,-0.13197,2.73722,0.50000,0.50000

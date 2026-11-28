@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- earnings-strangle-study ---
+# Raw API responses and per-event prices stay local (Alpaca market-data terms); only derived results are committed.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/
+data/collected/

@@ -1,0 +1,5 @@
+group,events,straddle_mean_gross,straddle_breakeven_half_spread_pct,ko20_mean_gross,ko20_breakeven_half_spread_pct,ko50_mean_gross,ko50_breakeven_half_spread_pct,ko100_mean_gross,ko100_breakeven_half_spread_pct
+biotech,89,0.0018,,0.0226,1.1157,0.2960,12.8912,0.4757,19.2147
+pharma,64,0.0207,0.2028,0.0306,1.5056,0.1091,5.1726,0.0889,4.2540
+tesla,11,0.0764,3.6153,0.1714,7.8948,0.7510,27.3001,0.9990,33.3115
+all,164,0.0142,,0.0357,1.7525,0.2536,11.2520,0.3598,15.2484
