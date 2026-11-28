@@ -1,0 +1,147 @@
+{
+  "run_utc": "2026-11-28T16:28:46+00:00",
+  "git_commit": "55e428893598d4abc62602bd117b687a3b96789a",
+  "git_source_modified": false,
+  "python": "3.12.3",
+  "pandas": "3.1.1",
+  "config": {
+    "universe": {
+      "tesla": [
+        "TSLA"
+      ],
+      "biotech": [
+        "MRNA",
+        "VRTX",
+        "REGN",
+        "BIIB",
+        "GILD",
+        "AMGN",
+        "ALNY",
+        "SRPT",
+        "INCY",
+        "EXEL",
+        "BMRN",
+        "NBIX",
+        "CRSP",
+        "IONS",
+        "UTHR",
+        "VKTX",
+        "BEAM",
+        "NTLA"
+      ],
+      "pharma": [
+        "LLY",
+        "PFE",
+        "MRK",
+        "ABBV",
+        "BMY",
+        "JNJ"
+      ]
+    },
+    "period": {
+      "start": "2024-03-01",
+      "end": null,
+      "splits": {
+        "development": [
+          "2024-03-01",
+          "2025-06-30"
+        ],
+        "test": [
+          "2025-07-01",
+          null
+        ]
+      }
+    },
+    "data": {
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "alpaca_data_url": "https://data.alpaca.markets",
+      "alpaca_paper_url": "https://paper-api.alpaca.markets",
+      "alpaca_live_url": "https://api.alpaca.markets",
+      "stock_feed": "sip",
+      "sec_tickers_url": "https://www.sec.gov/files/company_tickers.json",
+      "sec_submissions_url": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
+      "fred_rate_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3",
+      "request_timeout_s": 60,
+      "request_pause_s": 0.25
+    },
+    "events": {
+      "max_days_before_periodic_report": 45,
+      "market_open": "09:30",
+      "market_close": "16:00"
+    },
+    "trade": {
+      "timezone": "America/New_York",
+      "entry_time": "15:45",
+      "exit_time": "10:00",
+      "price_lookback_minutes": 30,
+      "exit_time_sensitivity": [
+        "09:45",
+        "10:00",
+        "10:30",
+        "15:45"
+      ],
+      "max_days_to_expiry": 45,
+      "expiry_buckets": [
+        7,
+        14
+      ]
+    },
+    "costs": {
+      "option_half_spread_pct": 2.5,
+      "option_half_spread_grid": [
+        0,
+        1,
+        2.5,
+        5,
+        10,
+        20
+      ],
+      "option_min_half_spread_usd": 0.01,
+      "option_commission_usd": 0.65,
+      "contract_multiplier": 100
+    },
+    "knockout": {
+      "leverages": [
+        20,
+        50,
+        100
+      ],
+      "base_leverage": 100,
+      "half_spread_pct": 1.0,
+      "half_spread_grid": [
+        0,
+        1,
+        2.5,
+        5,
+        10,
+        20
+      ],
+      "premium_pct": 0.0,
+      "barrier_observation": "all_prints"
+    },
+    "short_volatility": {
+      "exits": [
+        "10:00",
+        "15:45"
+      ],
+      "wing_multiple": 1.0
+    },
+    "black_scholes": {
+      "dividend_yield": 0.0,
+      "day_count": 365
+    },
+    "metrics": {
+      "bootstrap_samples": 5000,
+      "bootstrap_seed": 7,
+      "confidence": 0.95
+    },
+    "output": {
+      "figures_dir": "results/figures",
+      "tables_dir": "results/tables",
+      "dpi": 200
+    }
+  },
+  "events_total": 267,
+  "events_evaluated": 164
+}

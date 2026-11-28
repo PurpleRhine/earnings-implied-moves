@@ -1,0 +1,5 @@
+group,events,iron_fly_events,short_straddle_mean_h0,short_straddle_breakeven_half_spread_pct,iron_fly_mean_h0,iron_fly_breakeven_half_spread_pct
+biotech,89,57,-0.0141,,-0.0273,
+pharma,64,62,-0.0412,,-0.0937,
+tesla,11,11,-0.0797,,-0.0768,
+all,164,130,-0.0291,,-0.0632,
