@@ -3,8 +3,8 @@
 The pipeline needs Alpaca credentials, so it runs on your own machine or server, not in CI.
 
 ```bash
-git clone https://github.com/PurpleRhine/earnings-strangle-study.git
-cd earnings-strangle-study
+git clone https://github.com/PurpleRhine/earnings-implied-moves.git
+cd earnings-implied-moves
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 cp .env.example .env        # fill in ALPACA_API_KEY, ALPACA_SECRET_KEY, ALPACA_PAPER=true, SEC_USER_AGENT
@@ -25,12 +25,12 @@ can later be replaced by observed spreads. Read-only: it never places orders.
 
 ```ini
 [Unit]
-Description=earnings-strangle-study quote collector
+Description=earnings-implied-moves quote collector
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/earnings-strangle-study
-ExecStart=/opt/earnings-strangle-study/.venv/bin/earnings-strangle collect-quotes
+WorkingDirectory=/opt/earnings-implied-moves
+ExecStart=/opt/earnings-implied-moves/.venv/bin/earnings-strangle collect-quotes
 ```
 
 `/etc/systemd/system/earnings-quotes.timer`

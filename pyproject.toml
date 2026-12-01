@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "earnings-strangle-study"
+name = "earnings-implied-moves"
 version = "0.1.0"
 description = "Do earnings moves exceed option-implied moves? Long straddles and a modelled knock-out strangle on US stocks."
 readme = "README.md"
