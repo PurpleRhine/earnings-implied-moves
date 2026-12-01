@@ -1,4 +1,4 @@
-# earnings-strangle-study: every parameter and assumption of a run.
+# earnings-implied-moves: every parameter and assumption of a run.
 # Items marked [A..] refer to the assumption register in docs/assumptions.md.
 
 universe:                          # US-listed stocks with listed options that file 8-K earnings releases
