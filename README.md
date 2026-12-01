@@ -194,3 +194,7 @@ cp .env.example .env               # Alpaca paper keys + SEC user agent
 ## License
 
 MIT, see [LICENSE](LICENSE). Market data belong to their providers and are not redistributed.
+
+## How this project was built
+
+Built with AI coding assistance (Claude Code). The research questions, the design decisions and the interpretation of the results are my own. I have reviewed all of the code and the results, and I can explain every part of them.
